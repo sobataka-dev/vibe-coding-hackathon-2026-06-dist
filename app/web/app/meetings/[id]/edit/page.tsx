@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { fetchMeeting, updateMeeting } from '@/lib/api'
+import { fetchMeeting, updateMeeting, toDateInputValue } from '@/lib/api'
 
 export default function EditMeetingPage() {
   const router = useRouter()
@@ -11,6 +11,7 @@ export default function EditMeetingPage() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [meetingDate, setMeetingDate] = useState('')
+  const [tagsInput, setTagsInput] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -18,7 +19,9 @@ export default function EditMeetingPage() {
     fetchMeeting(id).then((m) => {
       setTitle(m.title)
       setBody(m.body)
-      setMeetingDate(m.meetingDate.slice(0, 10))
+      // #1: derive the date-picker value in LOCAL time, not via UTC slice(0,10)
+      setMeetingDate(toDateInputValue(m.meetingDate))
+      setTagsInput(m.tags.join(', '))
       setLoaded(true)
     })
   }, [id])
@@ -31,6 +34,7 @@ export default function EditMeetingPage() {
         title,
         body,
         meetingDate: new Date(meetingDate).toISOString(),
+        tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
       })
       router.push(`/meetings/${id}`)
     } catch (err) {
@@ -73,6 +77,17 @@ export default function EditMeetingPage() {
           rows={10}
           className="w-full border rounded px-3 py-2"
         />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Tags</label>
+        <input
+          type="text"
+          value={tagsInput}
+          onChange={(e) => setTagsInput(e.target.value)}
+          placeholder="e.g. acme-corp, product (comma-separated)"
+          className="w-full border rounded px-3 py-2 text-sm"
+        />
+        <p className="text-xs text-gray-400 mt-1">Separate multiple tags with commas</p>
       </div>
       <button
         type="submit"

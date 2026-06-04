@@ -2,15 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createMeeting } from '@/lib/api'
+import { createMeeting, toDateInputValue } from '@/lib/api'
 
 export default function NewMeetingPage() {
   const router = useRouter()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
-  const [meetingDate, setMeetingDate] = useState(
-    new Date().toISOString().slice(0, 10)
-  )
+  // #1: default to today's LOCAL date (not UTC) so JST users before 09:00 don't see yesterday
+  const [meetingDate, setMeetingDate] = useState(toDateInputValue(new Date()))
+  const [tagsInput, setTagsInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -21,6 +21,7 @@ export default function NewMeetingPage() {
         title,
         body,
         meetingDate: new Date(meetingDate).toISOString(),
+        tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
       })
       router.push('/')
     } catch (err) {
@@ -61,6 +62,17 @@ export default function NewMeetingPage() {
           rows={10}
           className="w-full border rounded px-3 py-2"
         />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Tags</label>
+        <input
+          type="text"
+          value={tagsInput}
+          onChange={(e) => setTagsInput(e.target.value)}
+          placeholder="e.g. acme-corp, product (comma-separated)"
+          className="w-full border rounded px-3 py-2 text-sm"
+        />
+        <p className="text-xs text-gray-400 mt-1">Separate multiple tags with commas</p>
       </div>
       <button
         type="submit"
